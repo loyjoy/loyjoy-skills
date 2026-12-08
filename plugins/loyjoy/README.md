@@ -46,7 +46,7 @@ The standard voice prompt is not duplicated in the skill. It is read at runtime 
 1. A [LoyJoy](https://www.loyjoy.com) account with access to the **LoyJoy Manager MCP server** (and phone-agent capabilities for the phone agent builder).
 2. An Agent Skills–compatible AI assistant, e.g. [Claude Code](https://code.claude.com) or Claude.
 
-The MCP server is preconfigured in this plugin at `https://app-cloud.loyjoy.com/mcp`.
+The MCP server is preconfigured in this plugin at `https://cloud.loyjoy.com/mcp`.
 
 ## License
 

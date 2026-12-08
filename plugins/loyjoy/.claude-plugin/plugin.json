@@ -2,7 +2,7 @@
   "name": "loyjoy",
   "displayName": "LoyJoy",
   "description": "Build, edit, compare, and publish LoyJoy AI Agents for chat and phone, including chat agent structure, custom chat and voice prompts, and AI agent skills, through the LoyJoy Manager MCP server.",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "author": {
     "name": "LoyJoy GmbH",
     "email": "sebastian.deisel@loyjoy.com",
