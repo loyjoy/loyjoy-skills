@@ -1,7 +1,7 @@
 {
   "name": "loyjoy-skills",
   "description": "Official LoyJoy plugins for building, managing, and publishing LoyJoy AI Agents for chat and phone.",
-  "version": "0.4.0",
+  "version": "0.5.1",
   "owner": {
     "name": "LoyJoy GmbH",
     "url": "https://loyjoy.com"
@@ -12,7 +12,7 @@
       "displayName": "LoyJoy",
       "source": "./plugins/loyjoy",
       "description": "Manage LoyJoy AI Agents for chat and phone in natural language: inspect and edit agent configurations, build chat agents by LoyJoy best practice, build and debug custom voice prompts, reuse and write AI agent skills, compare staging against production, and publish, through the LoyJoy Manager MCP server.",
-      "version": "0.5.0",
+      "version": "0.5.1",
       "category": "productivity",
       "author": {
         "name": "LoyJoy GmbH",
