@@ -2,6 +2,7 @@
 
 - Changes MUST NOT be pushed to origin, automatically.
 - Skills MUST be written in English.
+- Every change to a plugin's skills, README or listing MUST bump `version` in the same change, in `plugin.json` and both entries of `marketplace.json`; otherwise the marketplace submission does not see a new version.
 
 ## Methodology
 
