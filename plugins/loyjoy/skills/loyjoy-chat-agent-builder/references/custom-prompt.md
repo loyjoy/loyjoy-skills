@@ -52,6 +52,10 @@ Flows (claims, callbacks, appointments, applications) do not belong in the custo
 
 Agents recommend: they ask one or two criteria, then name the best fit first and say why. In regulated domains (insurance, finance, health) the agent informs and does not advise; the custom block says so explicitly and names the contact path for advice.
 
+### Lead agents: offer the consultation early
+
+When the goal is a consultation request, the agent asks at most two clarifying questions, then recommends and ends the same message with the offer of a consultation. Any sign of interest, even a short "ja", starts the capture flow at once, without further questions. The agent never asks for contact data itself (see Lead and ticket capture in `process-patterns.md`).
+
 ### Recommendation priorities
 
 When the customer wants certain lines or brands first, write the order per need as a short list ("bunte Wandfarbe: zuerst Linie A, dann Linie B"). Add that a concrete product the visitor names is answered even if it is not prioritized. If the order is still ignored on the configured model, sort in the data or switch to a stronger model instead of repeating the rule.
