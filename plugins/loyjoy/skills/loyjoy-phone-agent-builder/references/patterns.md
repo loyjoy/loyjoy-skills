@@ -224,7 +224,7 @@ Why: callers will ask about competitors, weather, generic chat.
 
 ### Pattern: Greeting external
 
-Why: in most LoyJoy setups the greeting belongs to the IVR or telephony layer. If the model also greets, callers hear "Willkommen … Willkommen".
+Why: in most LoyJoy deployments the greeting belongs to the IVR or telephony layer. If the model also greets, callers hear "Willkommen … Willkommen".
 
 - State it explicitly: the greeting is external, the agent's first own utterance is [exact sentence].
 - **Never put the opening question into the prompt as its own instruction.** A line like `Frage: "Wie kann ich Ihnen helfen?"` in an intent-recognition section has its own trigger and re-fires whenever the agent returns to intent recognition, which the caller experiences as the call starting over. Write intent recognition as a classification task on the caller's utterance.

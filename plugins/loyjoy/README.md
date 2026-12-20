@@ -34,19 +34,12 @@ Trigger it whenever a LoyJoy agent, process, module, or BPMN process is involved
 
 The standard voice prompt is not duplicated in the skill. It is read at runtime through the `instruction_sub_types_get` tool of the LoyJoy Manager MCP server. Voice patterns and chat patterns do not translate between the two channels; the skill handles that boundary explicitly.
 
-## Installation
-
-```bash
-/plugin marketplace add loyjoy/loyjoy-skills
-/plugin install loyjoy@loyjoy-skills
-```
-
 ## Requirements
 
 1. A [LoyJoy](https://www.loyjoy.com) account with access to the **LoyJoy Manager MCP server** (and phone-agent capabilities for the phone agent builder).
 2. An Agent Skills–compatible AI assistant, e.g. [Claude Code](https://code.claude.com) or Claude.
 
-The MCP server is preconfigured in this plugin at `https://cloud.loyjoy.com/mcp`.
+The LoyJoy Manager MCP server is preconfigured in this plugin. You sign in once with your LoyJoy account.
 
 ## License
 

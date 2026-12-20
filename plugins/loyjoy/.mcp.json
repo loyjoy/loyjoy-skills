@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "loyjoy-manager": {
-      "type": "http",
-      "url": "https://cloud.loyjoy.com/mcp"
-    }
-  }
-}

@@ -19,7 +19,7 @@ This file carries the workflow and the rules that apply to every job. Five refer
 - `references/patterns.md` — recommended section structure for the custom block, the full pattern catalog, the anti-pattern list, and the template skeleton. Read when drafting or auditing a block.
 - `references/working-copy.md` — the session working file: the custom block as a file, the iteration loop, snapshots, and the handover rules. Read when drafting or iterating, and before writing a block to the platform.
 - `references/openai-guide.md` — conformance with the OpenAI Realtime prompting guide: section mapping, formatting rules, easily missed elements, and LoyJoy's declared deviations. Read before every delivery.
-- `references/debugging-and-delivery.md` — debugging workflow, symptom-to-layer routing table, side workflows (feedback analysis, change-proposal document, stakeholder mail, standard-prompt promotion, advisory setup), and the delivery checklist.
+- `references/debugging-and-delivery.md` — debugging workflow, symptom-to-layer routing table, side workflows (feedback analysis, change-proposal document, stakeholder mail, standard-prompt promotion, advisory configuration), and the delivery checklist.
 - `references/prompt-check.md` — the specification of the prompt checker: size against budget, duplicate sentences, overlap with the standard prompt, cross-reference resolution, tool consistency, search-discipline contradictions, and voice-formatting defects. The plugin ships no code: write the checker from this specification in the session and run it before every delivery.
 
 Section names referenced without a file belong to this file.
@@ -82,7 +82,7 @@ Known behavior deltas worth asking about before promising anything:
 
 **Connected**: the LoyJoy MCP tools are available for the relevant tenant. Default whenever they are. Work against the real state of the agent, not a pasted snapshot.
 
-**Advisory**: no MCP access (customer tenant, strict role separation, external stakeholder). Deliver copy-paste-ready text and setup instructions.
+**Advisory**: no MCP access (customer tenant, strict role separation, external stakeholder). Deliver copy-paste-ready text and configuration instructions.
 
 A tenant may contain a prototype or demo copy while the productive agent lives in the customer's own tenant. Never edit a prototype as a proxy for the real agent. Confirm which artifact is live before touching anything.
 
@@ -183,7 +183,7 @@ Before drafting, each item must be known from the brief, readable via MCP, or as
 - Emergency or safety scenarios requiring special routing (outages, gas leaks, claims with injuries, accidents).
 - Sensitive data the agent must never collect or disclose.
 - Number fields to capture (customer number, contract number, meter reading, booking reference) and whether DTMF keypad entry is available.
-- Greeting placement: spoken by the agent or external (Twilio/IVR)? In LoyJoy setups it is usually external. Confirm explicitly.
+- Greeting placement: spoken by the agent or external (Twilio/IVR)? In LoyJoy deployments it is usually external. Confirm explicitly.
 
 ## Architecture
 
@@ -204,7 +204,7 @@ The standard voice prompt is maintained by LoyJoy and assembled by the platform 
 1. Connected: grep the AI agent module for `loyjoy:instruction` and note the `subType` of every standard instruction it carries (for example `ROLE_PHONE`, `PERSONALITY_NEUTRAL`, `GUARDRAIL_ALL`). The selection differs per agent.
 2. Call `instruction_sub_types_get(tenant_id)`. It returns every standard building block with `name`, `instruction_type`, labels, and `text`.
 3. Write the `text` of exactly the configured blocks, in the order of the agent's instructions, to `standard.txt`.
-4. Advisory: ask the user to paste the standard if they have it; otherwise use the table below as the map of what the standard covers, run the checker without `--standard`, and say so in the delivery.
+4. Advisory: ask the user to paste the standard if they have it; otherwise use the table below as the map of what the standard covers, run the checker without a standard file, and say so in the delivery.
 
 The typical phone blocks (the texts change with LoyJoy releases; the table maps topics, the tool returns the wording):
 
@@ -231,7 +231,7 @@ The custom block uses the same template strings as the standard: `${...}` resolv
 Pass the extracted standard to the mechanical checks:
 
 ```
-prompt_check custom.txt --standard standard.txt
+prompt_check(custom="custom.txt", standard="standard.txt")
 ```
 
 Every rule the checker reports as duplicated against the standard is deleted from the custom block or rewritten as a declared override. There is no third option.
@@ -240,11 +240,11 @@ Every rule the checker reports as duplicated against the standard is deleted fro
 
 Prompt length is the main limit of phone agents: a realtime agent re-reads the whole system message every turn, and it cannot hand flows to process modules the way a chat agent can. Skills are the answer. The custom block keeps what must hold in every turn; each self-contained use case moves into a skill that the model loads only when the caller's concern needs it. Follow `agent-skills.md` in the `loyjoy-headless` skill for the rules; the phone-specific decisions:
 
-1. **Check the library before writing a use case.** Call `skills_library_get` with the tenant's industry and with `standard`. The library already holds phone-ready flows such as message taking with reliable capture of numbers, names, email addresses, and addresses; appointment requests; opening hours and events; and, for utilities, instalment changes, payment arrangements, and tariff offers. A library skill replaces the corresponding use case section and its capture rules in the custom block.
+1. **Check the library before writing a use case.** Call `skills_library_get` with the tenant's industry and with `standard`. The library already holds phone-ready flows such as message taking with reliable capture of numbers, names, email addresses, and addresses; appointment requests; opening hours and events; and, for utilities, changes of the monthly payment, payment arrangements, and tariff offers. A library skill replaces the corresponding use case section and its capture rules in the custom block.
 2. **Then check the tenant.** `skills_tenant_get` shows the custom skills of the tenant's other agents, for example the chat agent of the same customer. Copy a fitting one instead of writing it again.
 3. **Write a custom skill** for every remaining use case that a caller's concern triggers and that is more than a few sentences long. Write it channel-neutral where possible, so the customer's chat agent can reuse it.
 4. **Keep in the custom block**: persona, tool rules with eagerness classes, Notfall-Vorrang, sensitive-data negative list, escalation triggers, the greeting decision, dynamic state, and the `Parameter für Skills` section (mailbox and field set per request, service hours, fixed wordings, the behavior after a failed capture or tool). Emergency and safety rules never move into a skill: they must fire without an activation step.
-5. **Do not restate a skill in the custom block.** A routing sentence ("Für Abschlagsänderungen gilt der Skill instalment-change") is allowed when two skills or a skill and a custom rule compete for the same concern.
+5. **Do not restate a skill in the custom block.** A routing sentence ("Bei Terminwünschen gilt der Skill appointment-request") is allowed when two skills or a skill and a custom rule compete for the same concern.
 6. **Over budget, move before you cut.** When the custom block exceeds its budget, first move self-contained use cases into skills, then apply the cut order of Prompt-Budget und Redundanzprüfung.
 7. **Skills do not lower the bar for the prompt rules.** A custom skill body follows Wartbare Prompt-Struktur and Entfernen vor Verbieten like the custom block, and the checker runs over it.
 
@@ -274,13 +274,15 @@ Run this before every delivery, on every iteration, not only on the first draft.
 ### The checker
 
 ```
-prompt_check custom.txt \
-    --standard standard.txt \
-    --skills skills/ \
-    --budget single|service|complex
+prompt_check(
+    custom="custom.txt",
+    standard="standard.txt",
+    skills="skills/",
+    budget="single" | "service" | "complex",
+)
 ```
 
-Write the current custom block to a file first — this is the session working file (see `references/working-copy.md`; in Connected mode, take the block from `bpmn_process_element_get` or `bpmn_process_xml_grep_get`). Write the standard from `instruction_sub_types_get` to `standard.txt` and pass it with `--standard`. Write every custom skill body to `skills/<name>.md` and pass the folder with `--skills`; library skills are not checked, but their bodies go into `skills/library/` so duplicates of library content in the custom block surface.
+Write the current custom block to a file first — this is the session working file (see `references/working-copy.md`; in Connected mode, take the block from `bpmn_process_element_get` or `bpmn_process_xml_grep_get`). Write the standard from `instruction_sub_types_get` to `standard.txt` and pass it as `standard`. Write every custom skill body to `skills/<name>.md` and pass the folder as `skills`; library skills are not checked, but their bodies go into `skills/library/` so duplicates of library content in the custom block surface.
 
 `prompt_check` is a throwaway script you write in the session working directory from `references/prompt-check.md`, once per session, before the first check. It implements the specification exactly; never ship or commit it. **Do not perform these checks by hand under any circumstances.**
 
