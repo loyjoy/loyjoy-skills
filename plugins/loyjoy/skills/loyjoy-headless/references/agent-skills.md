@@ -41,7 +41,7 @@ Run this before writing any section of more than a few sentences into a custom b
 
 Detach a library skill only when the agent must deviate from it and a tenant parameter in the custom block cannot express the deviation. Ask the user first: detaching ends library updates for this agent.
 
-Library skills state that "your instructions" take precedence. Their tenant parameters therefore belong in the custom block, not in the skill: mailbox and field set per request, opening hours, online booking address, minimum instalment, fixed wordings, the behavior after a failed tool. Collect them in one custom-block section (for example `## Parameter für Skills`) and name the skill each parameter serves.
+Library skills state that "your instructions" take precedence. Their tenant parameters therefore belong in the custom block, not in the skill: mailbox and field set per request, opening hours, online booking address, minimum monthly payment, fixed wordings, the behavior after a failed tool. Collect them in one custom-block section (for example `## Parameter für Skills`) and name the skill each parameter serves.
 
 ## Skill or custom block
 

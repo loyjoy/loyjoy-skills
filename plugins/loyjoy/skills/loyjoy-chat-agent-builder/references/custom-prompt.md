@@ -107,10 +107,10 @@ Tokens are estimated as characters divided by three for German. Over budget, mov
 Run a mechanical check on every round, not by hand. The `loyjoy-phone-agent-builder` skill specifies the checker in `references/prompt-check.md`; write it once per session from that specification (never ship or commit it) and run it in chat mode:
 
 ```
-prompt_check custom.txt --channel chat --standard standard.txt --skills skills/ --budget single|service|complex
+prompt_check(custom="custom.txt", channel="chat", standard="standard.txt", skills="skills/", budget="single" | "service" | "complex")
 ```
 
-Chat mode skips the voice-only checks. `--skills` makes duplicates between custom block, skill bodies, library skills, and standard visible.
+Chat mode skips the voice-only checks. Passing `skills` makes duplicates between custom block, skill bodies, library skills, and standard visible.
 
 Errors are fixed before delivery; warnings are decided and the decision is stated. After a clean run, re-read the block once for ambiguous instructions, undefined terms, conflicting pairs, unstated assumptions, topics regulated twice, and negative rules without an alternative.
 

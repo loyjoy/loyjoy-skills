@@ -4,8 +4,8 @@ Reference for `loyjoy-phone-agent-builder`. The plugin ships no executable code.
 
 ## Interface
 
-- Input: the custom block file (`custom.txt`), optionally the standard file (`standard.txt`), optionally a skills folder (`--skills skills/`: one `<name>.md` per custom skill with the description in the first line as `description: …` and the body below; library skill bodies in the subfolder `library/`), a budget: `single`, `service` (default), `complex`, or a number `N` (target `N`, ceiling `N × 1.4`), and a channel: `--channel phone` (default) or `--channel chat`.
-- `--channel chat` skips the voice-only checks `tools` (eagerness classes), `format` (markdown is allowed in chat; emoji and pseudocode stay checked), `primitives`, and `variety`. The chat agent builder uses this mode.
+- Input: the custom block file (`custom.txt`), optionally the standard file (`standard.txt`), optionally a skills folder (`skills`, e.g. `skills/`: one `<name>.md` per custom skill with the description in the first line as `description: …` and the body below; library skill bodies in the subfolder `library/`), a budget: `single`, `service` (default), `complex`, or a number `N` (target `N`, ceiling `N × 1.4`), and a channel: `phone` (default) or `chat`.
+- Channel `chat` skips the voice-only checks `tools` (eagerness classes), `format` (markdown is allowed in chat; emoji and pseudocode stay checked), `primitives`, and `variety`. The chat agent builder uses this mode.
 - Output: one line per finding, `[LEVEL] check message`, sorted ERROR, WARN, INFO, then by check; then `<n> Fehler, <m> Warnungen.` Messages are German and name the line number and the section.
 - Exit code 1 when at least one ERROR exists, otherwise 0.
 

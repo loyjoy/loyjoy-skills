@@ -121,7 +121,7 @@ When the same mechanic has been written into a second tenant's custom block, or 
 
 Order by priority, not by discovery order.
 
-### Setup instructions for tenants without MCP access
+### Configuration instructions for tenants without MCP access
 
 1. Create the agent or new version in the tenant.
 2. Confirm the configured realtime model matches the one the prompt was written for.
@@ -163,5 +163,5 @@ Pack the prompt as a `.txt` attachment to avoid mail-client formatting breakage.
 26. Did the prompt checker (`references/prompt-check.md`) run, are all ERROR findings fixed, is every accepted warning justified in the delivery, and was the self-critique pass done?
 27. Was the anticipation pass run over the full scenario matrix, are all defects fixed, and are the remaining risks listed as predictions rather than results?
 28. Skills: was the LoyJoy library checked before writing a use case, and the tenant before writing a custom skill? Does every custom skill have a task name, a three-part description with the caller's trigger terms, a numbered flow, and failure handling? Are the tenant parameters for library skills in the custom block, every tool a skill names configured, and no skill content restated in the custom block? Did the skill activation rows of the matrix pass?
-29. Connected mode: every write verified (dry-run diff or element read), blocking and `LOCALE_NOT_MAINTAINED` findings reviewed, `bpmn_processes_versions_diff_get` reviewed, and publication status, telephony setup, and the real voice test reported separately?
+29. Connected mode: every write verified (dry-run diff or element read), blocking and `LOCALE_NOT_MAINTAINED` findings reviewed, `bpmn_processes_versions_diff_get` reviewed, and publication status, telephony configuration, and the real voice test reported separately?
 
