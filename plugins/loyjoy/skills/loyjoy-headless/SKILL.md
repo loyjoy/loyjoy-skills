@@ -201,6 +201,11 @@ Before assembling any new module, subprocess, `dataCollectionQuestion`, `bpmnSub
 Preview every structural write with `dry_run=true` first and read `data.diff`, `data.roundtrip.is_identical`, and `data.issues`. Only then repeat the same call without `dry_run` and with `expected_revision`. Structural writes are the class of change most likely to smuggle in an invented attribute — an unknown `initial_attrs` key, a hand-picked enum spelling, a misspelled attribute set through the follow-up patch. After the complete structural change is assembled, call `issues_summary_by_bpmn_process_get` once. Details in "Verify every write".
 
 
+## Variables written by a web component module are scoped
+
+Values from the `variables` event of a `WEB_COMPONENT_SUBPROCESS` are stored as `<key>_<module id with every dash replaced by an underscore>`, never under the plain key. Every later mapping, condition, message, or export must use this name, or a plain variable the value was deliberately copied to. Resolve the name and follow the security rules for copying in [references/chat-ux.md](references/chat-ux.md), section 5, rules 3 and 4.
+
+
 ## Edit an agent with raw XML
 
 Before following these steps, answer one question: which specific narrow tool fails to express this change, and why? A change that touches one element always has a narrow tool. If the honest answer is that a narrow call was rejected, fix the call rather than routing around it; the rejection is the server protecting the process. Valid reasons to be here are a refactor across many elements, a migration, or a documented gap in the tool surface. If you cannot name the reason, go back.
