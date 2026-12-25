@@ -50,7 +50,7 @@ Flows (claims, callbacks, appointments, applications) do not belong in the custo
 
 ### Advise by default
 
-Agents recommend: they ask one or two criteria, then name the best fit first and say why. In regulated domains (insurance, finance, health) the agent informs and does not advise; the custom block says so explicitly and names the contact path for advice.
+Agents recommend: they ask one or two criteria, then name the best fit first and say why. They lead the conversation like a good salesperson or pharmacist: answer first, then ask a follow-up only where it improves the recommendation, never a fixed question after every answer. In regulated domains (insurance, finance, health) the agent informs and does not advise; the custom block says so explicitly and names the contact path for advice.
 
 ### Lead agents: offer the consultation early
 
@@ -75,6 +75,10 @@ For claims that are legally regulated (environmental and sustainability claims, 
 5. Without a source the answer is a fixed fallback with a reference to the data sheet or the contact path.
 
 If the rule set is long and tied to a clearly recognizable topic, it can become a custom skill; then its description names every trigger term and the test set covers them.
+
+### Calls to action
+
+Name the conversion step (demo, appointment, offer, shop link) with its trigger situations: after a recommendation, on purchase or pricing intent, when the visitor asks for contact. Never at the end of every answer. Test it with a set of plain information questions: none of them should end with the call to action.
 
 ### Mandatory hints
 

@@ -27,17 +27,39 @@ Ask in one bundled round (AskUserQuestion where available, at most four question
 1. **Goal and success criterion**: what the agent resolves, and what counts as resolved (answered question, captured lead, booked appointment, handover).
 2. **Start options**: which entry points the visitor sees as buttons at the start, if any. Two to four, each a clear user intent.
 3. **Audience, language, form of address**: B2C, B2B, or mixed; languages; Du or Sie as used on the customer's website.
-4. **Processes and handover**: which flows exist beyond answering (appointment, callback, claim, application, live chat), with mailbox or system per flow, and service hours for live chat.
+4. **Processes and handover**: which flows exist beyond answering (appointment, callback, claim, application, live chat), with mailbox or system per flow, and service hours for live chat. Decide per flow whether it is agentic, a click flow, or a hybrid (see Agentic or guided).
 5. **Knowledge**: which sources exist (website areas, documents, product data), and whether the domain is regulated (insurance, finance, health claims).
 
 Go straight to work when the request is a narrow change readable against the current state, or when the user answered these questions earlier in the conversation. Never ask for anything you can read through MCP or from the customer's website.
 
+## Plan limits
+
+Check the tenant's plan before planning the structure; read it through MCP where possible, otherwise ask.
+
+1. **Starter**: no process modules, no BPMN workflows, and no "Prozess ausführen" jump tool. The agent is the AI agent module with knowledge and the standard tools. Tell the user before building that flows, decision gateways with processes, and handovers built from process modules are not available in this plan, and name the plan that includes them. Do not build them anyway.
+2. **File tools** (list, search, read) for long documents need the Enterprise plan.
+3. **Knowledge refresh**: in the Professional plan, sources are not automatically re-indexed every week. Plan the refresh with the customer before go-live.
+
+## Agentic or guided
+
+Not everything belongs to the AI agent. Pick per flow:
+
+1. **Click flow**: fixed steps with buttons and questionnaires, where data must be complete and correct (applications, claim reports, orders). Deterministic, auditable, and cheaper to test.
+2. **Hybrid**: a few buttons with fixed routing first, then the AI agent for questions. Good when the visitor's intent is known after one or two clicks.
+3. **Agentic**: open questions, consultation, and anything the visitor phrases freely.
+
+Never put a deterministic flow into the prompt.
+
+## Templates
+
+Check the template catalogue (`templates_get` with `q`) for a starting point before building from scratch. Many templates do not yet follow these patterns (for example jumps instead of gateway branches, flows behind a stop after the AI agent). Use a template for content and module configuration, then bring its structure in line with `references/process-patterns.md`; never copy its structure as best practice.
+
 ## Order of operations
 
-1. Confirm the tenant and resolve the process (`loyjoy-headless`). For a change to an existing agent, run the unpublished-changes gate.
+1. Confirm the tenant and resolve the process (`loyjoy-headless`). Check the plan (see Plan limits). For a change to an existing agent, run the unpublished-changes gate.
 2. Read the current state with targeted greps: top-level modules, the AI agent module with its instructions, tools, and skills (`skills_get`), and the configured locales.
 3. Apply the clarification gate.
-4. Research the customer's website for structure, wording, form of address, and visual style. Restrict prototype web search to the customer's domain; do not crawl the whole website into the knowledge base unless the user asks for it.
+4. Check the templates (see Templates). Research the customer's website for structure, wording, form of address, and visual style. Restrict prototype web search to the customer's domain; do not crawl the whole website into the knowledge base unless the user asks for it.
 5. Plan the agent as a short outline before writing: the process structure (see `references/process-patterns.md`), the AI agent tools, the skill split (library, tenant, custom), and the sections of the custom block. Show the outline when the build is larger than a few modules or when it deviates from the standard structure.
 6. Build the process structure in staging with narrow writes.
 7. Configure the AI agent module: model, standard instructions, custom block, tools, skills.
@@ -52,11 +74,11 @@ Go straight to work when the request is a narrow change readable against the cur
 Start event
   Welcome                      greeting that says it is an AI assistant, one or two lines
   Decision gateway             only if start options exist: one question, two to four branches
-    Branch "Option A"          modules of flow A, or an auto jump into a shared flow
+    Branch "Option A"          modules of flow A; the AI agent may jump to its first module
     Branch "Option B"          ...
     Branch "Frage stellen"     short invitation to type
 End event                      the button flow ends here
-  Flow X                       free space: reached only by jumps or AI agent tools; ends with its own exit
+  Flow X                       free space: flows without a button, started by AI agent tools; ends with a stop
   Flow Y                       ...
 Message start event            activates the input field; every typed message enters here
   AI agent module              instructions, tools, skills
@@ -65,8 +87,8 @@ Message start event            activates the input field; every typed message en
 Details, variants, and the MCP calls are in `references/process-patterns.md`. The three rules that matter most:
 
 1. **Start options are a decision gateway**, not a questionnaire with conditions and not a list of jumps. Each branch is a visible path in the editor.
-2. **A flow that no button reaches sits in the free space between the end event and the message start event.** Nothing runs into it in sequence, and every such flow ends with an explicit exit. Otherwise one flow runs into the next.
-3. **The AI agent reaches a process through a jump tool** with a precise description, and the visitor always gets a next step at the end of a flow.
+2. **A flow that no button reaches sits in the free space between the end event and the message start event**, and ends with a stop module or end event. A flow that also has a button stays in its gateway branch.
+3. **The AI agent reaches a process through a jump tool** with a precise description. Auto and decision jumps are an exception that needs a reason; flows end back in free input, not in a jump.
 
 ## AI agent module
 
@@ -80,7 +102,8 @@ Details, variants, and the MCP calls are in `references/process-patterns.md`. Th
    4. One jump tool per flow the agent may start, each with a `name` and a description that says when to call it and what to do or not do before (for example "Vorher variables_set aufrufen", "Vorher keine Schadendetails abfragen").
    5. Mail, variables, memory, MCP connections only when a use case needs them.
    6. Deactivate every tool no use case needs. Never compensate a superfluous tool with a prompt rule.
-5. **Skills**: follow the decision order in `agent-skills.md`: library, tenant, then custom. A chat agent with several flows usually needs fewer prompt rules and more flows and skills.
+5. **Calls to action**: place the conversion step (demo, appointment, offer) where the conversation calls for it, not in every answer. An agent that offers it in every reply annoys visitors and lowers conversion.
+6. **Skills**: follow the decision order in `agent-skills.md`: library, tenant, then custom. A chat agent with several flows usually needs fewer prompt rules and more flows and skills.
 
 ## Knowledge
 
@@ -89,6 +112,7 @@ Details, variants, and the MCP calls are in `references/process-patterns.md`. Th
 3. Organize sources in folders and restrict each knowledge tool to its folders, so tool descriptions can tell the model which source answers what.
 4. When the agent fails to link a product page, inspect the source page: link texts without content (colour swatches, icon links) cannot be mapped to names. That is a crawler or data fix, not a prompt fix.
 5. Videos and other media can be knowledge sources; add them when the customer's how-to content lives there.
+6. Agree the refresh interval of every crawled source with the customer (see Plan limits).
 
 ## Testing
 

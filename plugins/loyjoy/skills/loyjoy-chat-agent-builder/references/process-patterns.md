@@ -39,13 +39,13 @@ Use a decision gateway whenever the agent offers options at the start. It is the
 Rules:
 
 1. One short question, two to four options, labels of at most three or four words that describe the visitor's intent ("Schaden melden", "Termin vereinbaren"), not the module.
-2. Each branch contains the modules of its flow, or a single auto jump (`JUMP_AUTO_SUBPROCESS`) into a flow in the free space when the same flow is also started by the AI agent or by another entry point. Never build the same flow twice.
+2. Each branch contains the modules of its flow. When the AI agent may start the same flow, its jump tool targets the first module of the branch; the flow then runs through the branch and reaches the end event like a button click. Do not move such a flow into the free space and do not put an auto jump into the branch. Never build the same flow twice.
 3. If the agent answers free questions, give one option that invites a question ("Frage stellen") with a short message inviting the visitor to type. The input field is active anyway because of the message start event; the option makes the possibility visible.
-4. After the gateway the flow reaches the end event and waits for typed input. If a branch ends a task, close it with a next step (see Exits).
+4. After the gateway the flow reaches the end event and waits for typed input. The last message of a branch tells the visitor what happens next or invites a further question; the standard prompt asks whether anything else is open.
 5. Use a questionnaire (`DATA_COLLECTION_SUBPROCESS`, `quick_reply` or `single_choice_icon`) instead when the answer is data to store and evaluate later. Never use conditions on a questionnaire answer as navigation for start options.
 6. Many topics: keep three or four intents on the first level (for example find a solution, request a consultation, support, careers) and put the topics into a nested gateway inside the branch. Six or more buttons on one level overload the start.
-7. A branch whose path is fixed ("Beratung anfragen", "Schaden melden") jumps straight into its flow. Never rely on a prompt rule to detect which button was pressed: the model ignores it under retrieval pressure.
-8. Use a decision jump (`JUMP_DECISION_SUBPROCESS`) for a short choice later in a flow whose targets already exist elsewhere, for example "Kann ich noch helfen?" with "Ja, bitte" and "Nein, danke".
+7. A branch whose path is fixed ("Beratung anfragen", "Schaden melden") starts its flow directly, without a detour through the AI agent. Never rely on a prompt rule to detect which button was pressed: the model ignores it under retrieval pressure.
+8. Do not use decision jumps (`JUMP_DECISION_SUBPROCESS`) for start options or as a closing question ("Kann ich noch helfen?"). See Jumps.
 
 Build with MCP:
 
@@ -58,31 +58,37 @@ Build with MCP:
 
 ## Flows outside the button flow
 
-Some flows must not be reachable by a button, or not only by a button: the AI agent starts them when the conversation calls for it (a callback request, a claim report, a live chat handover, a feedback question), or another module jumps to them (opening hours, live chat exit). In the Manager these modules sit in the free space between the end event of the button flow and the message start event. In the process XML they are top-level modules between `<endEvent>` and the `<startEvent>` with `messageEventDefinition`.
+Some flows must not be reachable by a button: the AI agent starts them when the conversation calls for it (a callback request, a live chat handover, a feedback question), or a handover module jumps to them (opening hours, live chat exit). Only these flows belong in the free space; a flow that also has a start option stays in its gateway branch. In the Manager these modules sit in the free space between the end event of the button flow and the message start event. In the process XML they are top-level modules between `<endEvent>` and the `<startEvent>` with `messageEventDefinition`.
 
 ### Placement rules
 
 1. **Place them in the free space between the end event and the message start event.** The button flow stops at the end event, and typed messages enter at the message start event, so nothing reaches these modules in sequence. Some older templates place such flows after the AI agent module behind a stop module; in new builds use the free space, and do not mix both places in one agent.
 2. **One block per task.** Give the first module of each block a `name` that says what the flow does ("Rückruf-Erfassung", "Live-Chat Übergabe"). The name is what the editor, jump targets, and tool configurations show.
-3. **Every block ends with an explicit exit**, otherwise execution runs into the next block below:
-   1. an auto jump back to a shared closing module (for example a decision jump "Kann ich noch helfen?" or a goodbye), or
-   2. a stop module or an end event when the conversation simply returns to free input.
+3. **Every block ends with a stop module** (`STOP_SUBPROCESS`) or an end event, otherwise execution runs into the next block below. The conversation then returns to free input. The flow directly above the message start event ends there anyway; check this once in the preview.
+4. **Never end a flow in a dead end.** The last message says what happens next or invites a further question. Do not add a closing question as a decision jump: the standard prompt already asks whether anything else is open.
+5. **Jump to the first module of a block or of a gateway branch**, never into the middle.
+6. **Reuse a block from every entry point** instead of duplicating it.
+7. Before a process is called finished, verify reachability: every block has at least one entry (a jump tool, an opening-hours or live-chat jump attribute), and every block ends with a stop or end event. A block without an entry is dead weight; delete it or name it to the user.
+8. **Name blocks as services.** A clean, self-contained flow with a clear name ("Termin vereinbaren", "Produktberatung") can also be offered to other AI assistants when the agent runs as a WebMCP server. Another reason not to tangle flows with jumps.
 
-   Never auto-jump into the AI agent module: it answers at once and repeats the confirmation the flow just sent.
-   The flow directly above the message start event ends there and the visitor is back in free input; check this once in the preview.
-4. **Never end a flow in a dead end.** The visitor either gets a next step as a quick reply or knows that they can keep typing.
-5. **Jump to the first module of a block**, never into the middle of a gateway branch.
-6. **Reuse a block from every entry point** (button branch, AI agent tool, other jumps) instead of duplicating it.
-7. Before a process is called finished, verify reachability: every block has at least one entry (a jump tool, an auto or decision jump, an opening-hours or live-chat jump attribute), and every block ends with an exit. A block without an entry is dead weight; delete it or name it to the user.
+### Jumps
+
+Auto jumps (`JUMP_AUTO_SUBPROCESS`) and decision jumps (`JUMP_DECISION_SUBPROCESS`) are allowed but not the preferred pattern: they hide the flow in the editor, make processes hard to read and maintain, and tie flows together.
+
+1. Start options: decision gateway, not jumps.
+2. Shared flows: keep the flow in its gateway branch and let the AI agent jump tool target the branch.
+3. End of a flow: stop module or end event, back to free input. No auto jump to a closing module.
+4. Use an auto or decision jump only when no other pattern fits (for example a jump into another agent, or a deliberate loop the customer requires), and name the reason to the user.
+5. Never auto-jump into the AI agent module: it answers at once and repeats the confirmation the flow just sent.
 
 ### Entry points
 
 | Entry | Element | Target attribute |
 | --- | --- | --- |
 | AI agent decides | `loyjoy:tool` with `type="jump"` ("Prozess ausführen") on the AI agent module | `jumpBpmnSubProcessId` (same agent) or `jumpBpmnProcessId` (other agent) |
-| Fixed forwarding | `JUMP_AUTO_SUBPROCESS` | `loyjoy:jumpAutoBpmnSubProcessId` |
-| Visitor chooses | `JUMP_DECISION_SUBPROCESS` | `loyjoy:jumpDecision1BpmnSubProcessId` to `...7...`, texts `jump_decision_question/<id>` and `jump_decision_<n>_quick_reply/<id>` |
 | Time-based | `OPENING_HOURS_SUBPROCESS` | `loyjoy:openingHoursOpenJumpBpmnSubProcessId`, `loyjoy:openingHoursClosedJumpBpmnSubProcessId` |
+
+Exception only (see Jumps): `JUMP_AUTO_SUBPROCESS` with `loyjoy:jumpAutoBpmnSubProcessId`, and `JUMP_DECISION_SUBPROCESS` with `loyjoy:jumpDecision1BpmnSubProcessId` to `...7...` and texts `jump_decision_question/<id>`, `jump_decision_<n>_quick_reply/<id>`.
 
 Resolve every attribute with `bpmn_process_xml_schema_grep_get` before writing it; the table is orientation, the schema is the source of truth.
 
@@ -93,19 +99,19 @@ Resolve every attribute with `bpmn_process_xml_schema_grep_get` before writing i
 3. When the flow needs data from the conversation (topic, product, contract number), configure the `variables_set` tool, say in the jump description "Vorher variables_set aufrufen", and let the first module of the flow read the variables (as a prefilled form value or in a message).
 4. The LoyJoy standard prompt already tells the agent to ask before moving the visitor into another flow, unless the visitor asked for it. Do not repeat that rule in the custom block.
 5. Text the model writes in the same turn as a jump tool is shown before the flow starts. Allow one short sentence at most, and tell the model to call each tool exactly once: a second call shows the first question of the flow twice.
-6. To bring the visitor back into a running guided flow after a side question (for example a configurator or an application), add a jump tool back to that flow with a description such as "Erst aufrufen, nachdem du die Frage vollständig beantwortet hast". Bring such flows back to the exact step with modules that skip questions already answered.
+6. Rare case: to bring the visitor back into a running guided flow after a side question (for example a configurator or an application), add a jump tool back to that flow with a description such as "Erst aufrufen, nachdem du die Frage vollständig beantwortet hast". Bring such flows back to the exact step with modules that skip questions already answered.
 
 Build with MCP:
 
 1. Grep the top level (`^ {4}<(subProcess|startEvent|endEvent)`) to see the order and find the end event of the button flow and the message start event.
-2. Add the flow modules between them with `flow_element_add_post(body={"tag":"subProcess","type":...,"parent_id":<process_id>,"index":<position before the message start event>})`, read each back and confirm its position with the same grep. Set the `name` of the first module with `bpmn_process_element_attributes_patch`, and close the block with its exit module.
+2. Add the flow modules between them with `flow_element_add_post(body={"tag":"subProcess","type":...,"parent_id":<process_id>,"index":<position before the message start event>})`, read each back and confirm its position with the same grep. Set the `name` of the first module with `bpmn_process_element_attributes_patch`, and close the block with a stop module.
 3. Read the jump tool attributes from a working template (`templates_xml_grep_get(grep="loyjoy:tool [^>]*type=\"jump\"")`) and the schema, then add the tool: `bpmn_process_elements_post(body={"parent_id":<AI agent id>,"element_type":"tool","initial_attrs":{"type":"jump","name":...,"description":...,"jumpBpmnSubProcessId":<first module id>}})` with `dry_run=true` first. Check every attribute name in `data.diff`.
-4. Verify that the target id exists and is the first module of its block.
+4. Verify that the target id exists and is the first module of its block or branch.
 
 ## Handover to people
 
 1. Live chat: an opening-hours module in front of the live chat module; inside hours the live chat, outside hours a callback or mail flow. Both are blocks in the free space, started by a `live_chat` jump tool whose description names the triggers (asks for a person, complaint, two failed answers).
-2. Mail handover: a questionnaire for the missing fields, then the mail module with the recipients from the brief, then a confirmation and an exit.
+2. Mail handover: a questionnaire for the missing fields, then the mail module with the recipients from the brief, then a confirmation and a stop.
 3. Keep phone numbers and recipients in the module and tool configuration, not in the prompt.
 
 ## Lead and ticket capture
@@ -124,8 +130,8 @@ Contact data is captured by a questionnaire, never in free text by the prompt. T
 1. Exactly one AI agent module, one message start event, and an end event before it.
 2. Start options as a decision gateway with labels in every locale.
 3. Flows outside the button flow sit between the end event and the message start event.
-4. Every block in the free space: named first module, at least one entry, an explicit exit.
+4. Every block in the free space: named first module, at least one entry, closed with a stop or end event.
 5. Every jump tool: name, description with trigger and preconditions, existing target.
-6. No duplicated flow, and no auto jump into the AI agent module.
+6. No duplicated flow; auto and decision jumps only with a named reason, and no auto jump into the AI agent module.
 7. Contact data only in questionnaires with consent first.
 8. `issues_summary_by_bpmn_process_get` without blocking findings and without new `LOCALE_NOT_MAINTAINED` issues.
