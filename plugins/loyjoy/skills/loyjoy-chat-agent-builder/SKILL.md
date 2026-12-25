@@ -98,7 +98,7 @@ Details, variants, and the MCP calls are in `references/process-patterns.md`. Th
 4. **Tools**: derive them from the use cases.
    1. Knowledge search with a description that names the content, restricted to the relevant folders, reranker on.
    2. Web search only when deliberately wanted, restricted to the customer's domain. A stray web search turns a curated agent into an open-web agent.
-   3. Product search and display for product consultation.
+   3. Product search and display for product consultation. The search is SQL and `LIKE` is case sensitive, so add an instruction: search text with `LOWER` and a lowercase word, e.g. `WHERE LOWER(title) LIKE '%lamp%'`, and filter the price by the column that contains it as a number, e.g. `WHERE price < 50.0`.
    4. One jump tool per flow the agent may start, each with a `name` and a description that says when to call it and what to do or not do before (for example "Vorher variables_set aufrufen", "Vorher keine Schadendetails abfragen").
    5. Mail, variables, memory, MCP connections only when a use case needs them.
    6. Deactivate every tool no use case needs. Never compensate a superfluous tool with a prompt rule.
