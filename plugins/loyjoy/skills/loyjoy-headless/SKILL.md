@@ -1,6 +1,6 @@
 ---
 name: loyjoy-headless
-description: Inspect, edit, compare, and publish LoyJoy agent configurations through the LoyJoy Manager MCP server. Use this skill whenever a LoyJoy agent, process, module, or BPMN process XML is involved in any way, including changing an instruction or prompt, adding or removing a module or subprocess, adjusting knowledge configuration, tools, widget or branding settings, locales, comparing staging against production, or publishing an agent. Trigger it on German phrasing too, such as "Agent anpassen", "Prozess ändern", "Modul hinzufügen", "Instruction umschreiben", "Staging veröffentlichen", "Template ansehen", or a bare process id or agent name plus a change request. Use it even when the user only wants to look at an agent, and even when the request sounds like a one-line tweak, because the tool choice and the tenant check matter more than the size of the change.
+description: Inspect, edit, compare, and publish LoyJoy agent configurations through the LoyJoy Manager MCP server. Use this skill whenever a LoyJoy agent, process, module, or BPMN process XML is involved in any way, including changing an instruction or prompt, adding or removing a module or subprocess, adjusting knowledge configuration, tools, AI agent skills, widget or branding settings, locales, comparing staging against production, or publishing an agent. Trigger it on German phrasing too, such as "Agent anpassen", "Prozess ändern", "Modul hinzufügen", "Instruction umschreiben", "Staging veröffentlichen", "Template ansehen", or a bare process id or agent name plus a change request. Use it even when the user only wants to look at an agent, and even when the request sounds like a one-line tweak, because the tool choice and the tenant check matter more than the size of the change.
 ---
 
 # Manage LoyJoy agents through MCP
@@ -19,7 +19,18 @@ The LoyJoy Manager MCP server (`/mcp`) derives its tools from the REST API of th
 3. **Every successful response is `{ "data": ..., "tenant_id": ... }`.** Read the payload from `data`.
 4. **A failed call reports `HTTP <status> for <method> <path> in tenant <id>: <body>`.** Validation errors are problem+json and end with `issues=[...]`; every issue carries `element_id`, `attribute`, `severity`, `message`, and `hint`. Report them to the user in plain words and fix the cause; do not route around a rejection.
 
-The server exposes an **allowlist**: only the operations this skill needs (processes, process elements, process XML and schema, i18n, model check, version diff, publish, templates, search, home views, process analytics, single-message evaluation) plus `list_tenants`. Tenant administration, users and roles, API tokens, billing, bulk deletions, deleting whole processes, secrets, live messages, and end-customer exports are deliberately not available. If a request needs one of them, do not look for a workaround; tell the user to do it in the Manager UI.
+
+### Tools that are not in your tool list
+
+The server lists only a core set of tools for finding, reading, editing, checking, and publishing a process, plus `list_tenants` and four discovery tools. Every other operation this skill names, for example `bpmn_processes_post`, `flow_element_add_post`, `i18n_by_key_put`, `templates_get`, `bpmn_process_element_move_post`, `bpmn_process_xml_get`, `instruction_sub_types_get`, or the skill tools (`skills_get`, `skills_post`, `skills_library_get`, ...), is reached through the discovery tools:
+
+1. `search_tools(query, limit?)` finds tools by English keywords (`"knowledge source"`, `"quiz question create"`) and returns `name`, `description`, and `read_only`. Skip it when this skill already names the tool.
+2. `describe_tools(names=[...])` returns the `input_schema` of up to ten tools. Call it once per tool before its first use in a task; the schema names every parameter exactly, including `tenant_id` and `body`.
+3. `call_tool_read_only(name, arguments)` runs a tool with `read_only=true`, `call_tool(name, arguments)` runs every other tool. `arguments` holds exactly what the direct call takes: `bpmn_processes_post(tenant_id, seed=true, body={...})` becomes `call_tool(name="bpmn_processes_post", arguments={"tenant_id":..., "seed":true, "body":{...}})`. The response is the same as for a direct call; read the payload from `data`.
+
+Read every call in this skill and its references that way: call a named tool directly when it is in your tool list, otherwise through `call_tool_read_only` or `call_tool`. A tool missing from the tool list is not unavailable; describe or search it before concluding that. A client configured with `/mcp?tools=all` lists every tool and has no discovery tools; call the tools directly there.
+
+The server exposes an **allowlist** of about 400 operations. It covers what this skill describes (processes, process elements, process XML and schema, i18n, model check, version diff, publish, templates, search, home views, process analytics, single-message evaluation, standard instruction texts via `instruction_sub_types_get`, AI agent skills and the LoyJoy skill library) and also knowledge sources, products, catalogs, articles, topics, home view widgets, and the analytics of the whole tenant. This skill does not describe the latter; find them with `search_tools` before telling the user that something is not possible. Tenant administration, users and roles, API tokens, billing, bulk deletions, deleting whole processes, secrets, live messages, and end-customer exports are deliberately not available. `search_tools` does not find them either. If a request needs one of them, do not look for a workaround; tell the user to do it in the Manager UI.
 
 Via MCP, an `OWNER` acts as `EDITOR`: the server passes `OWNER` on as `EDITOR`, and `list_tenants` shows the reduced roles. Every tool of this skill works with `EDITOR`. Access is enforced by each operation: an `HTTP 403` means the login lacks the role for that operation (`EDITOR`, `PROCESSES_EDITOR`, `PROCESSES_VIEWER`, `ANALYTICS_VIEWER`, `REVISION`, ...). Do not work around it with a broader tool; report it and ask the user to check the role of the login, so they can decide whether to grant the role or run the task with a different account.
 
@@ -45,6 +56,7 @@ Writes on a staging process go through server-side guards. Use them deliberately
 3. **Protected attributes** are rejected: `id`, `loyjoy:id-src`, `loyjoy:createdAt`, `loyjoy:updatedAt`, `loyjoy:updatedBy`, `loyjoy:version`, `loyjoy:versionComment`, `loyjoy:versionCreatedBy`, `loyjoy:versionIsProd`, `loyjoy:locked`, and every attribute ending in `Aes`. `bpmn_process_xml_put` rejects changes to them as well.
 4. **Locked processes** ("centrally managed by LoyJoy Customer Success Management") cannot be written. They can still be read.
 5. **Publishing** is refused with `HTTP 409` while the model check reports issues of severity CRITICAL or higher. There is no override through MCP: fix the issues, or tell the user to publish from the Manager UI.
+6. **XSD delta check:** a write is rejected with `HTTP 400` "not XSD-valid" only for XSD violations it would add. Violations the stored process already has (legacy attributes, schema gaps) never block a write. Fix the violations listed in the error, which are your own; never remove attributes you did not intend to change to make a write pass.
 
 
 ## Check for unpublished staged changes before editing
@@ -105,15 +117,25 @@ Templates are read-only scaffolds that show how a use case is expressed in BPMN 
 
 ## Create a new agent
 
+"Create an agent" always means a new process. Never rename, rebuild, or empty an existing agent for it, also not one that is open, looks unused, or has a similar name; an existing agent may be read as an example. If an agent with the same purpose or name already exists, mention it and still create the new one, unless the user says to change the existing one.
+
 1. Call `bpmn_processes_post(tenant_id, seed=true, body={"name":..., "default_locale":..., "locales":[<default>], "folder":..., "type":...})` to create a staging process. `seed=true` is required: **without it the server stores a bare process** with no preview messages, no WELCOME subprocess, and no start/end events. Include `locales` in the body, or the seeded preview messages stay empty: the seed only fills the locales present on the process, and nothing carries `default_locale` over to `locales`. This mirrors the Manager UI create call (`seed: true`, `locales: [currentLocale]`). The server generates the process id and returns the process in `data` (`data.id`). For the default (chat) agent the seed adds the two preview messages, a WELCOME subprocess and an AI agent module; for `type="ai_agent"` or `type="phone_agent"` only the preview messages are added, so you build their modules explicitly.
 2. Fill in subprocesses with `flow_element_add_post` (with the process id as `parent_id` for top-level subprocesses) and nested extension elements with `bpmn_process_elements_post`. Consult `templates_get` first if the user wants a use-case-shaped scaffold rather than a truly blank agent.
 3. Configure scalar and list attributes with `bpmn_process_element_attributes_patch`. Create instructions with `bpmn_process_elements_post(body={"parent_id":..., "element_type":"instruction", "initial_attrs":{"type":"custom","text":"..."}})`. Read the process's configured `loyjoy:locales` before creating text. Create each required localized text with `i18n_by_key_put` and its schema- and template-derived `key` `<slot>/<parent-id>`, once per configured locale.
 4. Fill the agent branding from the user's prompt whenever it is clear enough (for example brand name, tone, colors, greeting style, or similar brand cues). If the prompt does not contain enough information to choose sensible branding, ask the user for the missing branding details before configuring it.
 
 
+For the content and structure of a new agent, load the builder skill of its channel before the first write: `loyjoy-chat-agent-builder` for chat agents (process structure, decision gateway, flows without a button in the free space, custom chat prompt) and `loyjoy-phone-agent-builder` for phone agents.
+
+
 ## Make customer-facing chat agents attractive
 
 Before creating a customer-facing chat agent or prototype, and whenever the user asks to make an agent look better, read [references/chat-ux.md](references/chat-ux.md). It lists the branding defaults, question types, product card settings, interactive web component cards (configurator and comparison, combined with the AI agent) and the visual check that turn a form-like chat into a calm, app-like experience. For a guided decision with many related questions, offer an interactive card as an option.
+
+
+## Add skills to an AI agent
+
+An AI agent module can carry skills: instruction packets the model loads only when a conversation needs them, either referenced from the LoyJoy skill library or written as custom skills. Before adding, changing, or removing a skill, and before writing a long use case into an instruction, read [references/agent-skills.md](references/agent-skills.md). Check the LoyJoy library (`skills_library_get`) and the tenant's other agents (`skills_tenant_get`) before writing a custom skill. The skill writes have no `dry_run`; read every skill back with `skill_get`.
 
 
 ## Inspect an agent
@@ -123,7 +145,7 @@ Before creating a customer-facing chat agent or prototype, and whenever the user
 3. `bpmn_process_element_get(tenant_id, process_id, element_id, depth?)` returns one element with its `tag`, `attributes`, `text`, and children up to `depth` levels (default 1, `0` for the element only), plus the `revision` for `expected_revision`. Encrypted `*Aes` values are masked. Use it once you know an element id and need its exact attributes or children; add `format=xml` for the XML snippet or `version=prod` to read production.
 4. `bpmn_process_xml_get(tenant_id, id)` returns the full staging XML. Reach for it when you genuinely need the whole picture at once: an audit, a structural comparison, or a migration you are about to write through `bpmn_process_xml_put`. Do not use it as a warm-up before an ordinary edit. Beyond the context cost, holding the full document makes local editing feel like the natural next step and quietly steers the whole task toward full-document replacement.
 5. Inspect the existing XML for the relevant module before proposing a change.
-6. Call `bpmn_process_xml_schema_grep_get(tenant_id, grep, context?)` whenever the change is non-trivial — adding a module or subprocess, seeding a new `dataCollectionQuestion`, wiring a new `bpmnSubProcessCondition`, or touching any attribute you have not read before. The schema is the source of truth for element names, attribute names, cardinalities, and enum-typed attributes (`SubProcessTypeEnum`, `DataCollectionQuestionTypeEnum`, `InstructionType`, `MappingType`, `ToolTypeEnum`, etc.); never invent schema fields or guess enum values. Enum entries may carry `xs:documentation xml:lang="de"|"en"` annotations — use them to map user-facing names (e.g. the customer says "Fortfahren-Modul" → look for `xml:lang="de"` labels and pick the matching `xs:enumeration value`). `bpmn_process_xml_schema_get(tenant_id)` returns the full ~3400-line schema; prefer the targeted grep.
+6. Call `bpmn_process_xml_schema_grep_get(tenant_id, grep, context?)` whenever the change is non-trivial — adding a module or subprocess, seeding a new `dataCollectionQuestion`, wiring a new `bpmnSubProcessCondition`, or touching any attribute you have not read before. The schema is the source of truth for element names, attribute names, cardinalities, and enum-typed attributes (`SubProcessTypeEnum`, `DataCollectionQuestionTypeEnum`, `InstructionType`, `MappingType`, `ToolTypeEnum`, etc.); never invent schema fields or guess enum values. Enum entries may carry `xs:documentation xml:lang="de"|"en"` annotations — use them to map user-facing names (e.g. the customer says "Fortfahren-Modul" → look for `xml:lang="de"` labels and pick the matching `xs:enumeration value`). The full schema (~3400 lines) is not available through MCP; read it with targeted greps.
 7. Home views: `home_views_get`, `home_view_get`, and `home_view_xml_get(tenant_id, id)` for the full XML or `home_view_xml_grep_get(tenant_id, id, grep, context?)` for a targeted read. Analytics: `bpmn_process_analysis_get(tenant_id, id, recursive=true, start-date?, end-date?)` for the process and all its subprocesses.
 
 
@@ -137,7 +159,7 @@ Resolution order:
 
 1. `bpmn_process_element_get(tenant_id, process_id, element_id, depth=0)` or `bpmn_process_xml_grep_get(tenant_id, id, grep)` — if the element already carries the attribute in this process, it shows the exact name in use, prefix included. Cheapest and most reliable, and it confirms the element `id` at the same time.
 2. `bpmn_process_xml_schema_grep_get(tenant_id, grep, context)` — the authoritative answer for attributes the process does not carry yet. Grep for the bare name, case-insensitively, with context: `grep="(?i)dtstart"` plus `context=3` returns the `xs:attribute` line together with the enclosing `xs:attributeGroup`, which also reveals which element the attribute belongs to.
-3. `bpmn_process_xml_schema_get(tenant_id)` — the full schema, only when targeted greps come back empty and you genuinely need to browse. It burns a lot of context, so treat it as the last resort and mention to the user that you fell back to it.
+3. When a grep comes back empty, widen it rather than giving up: grep for a shorter fragment of the name (`(?i)dtstart` → `(?i)dtst`), for the enclosing element (`name="VEvent`), or for the `xs:enumeration` values of the type (`EnumName"` with `context=5`). The full schema is not available through MCP.
 
 **Prefix rule.** The XSD never prints the `loyjoy:` prefix; it encodes it in `form`. `form="qualified"` means the attribute lives in the LoyJoy extension namespace and must be passed prefixed (`loyjoy:dtstart`). BPMN core attributes such as `name` are unqualified and are passed bare.
 
@@ -198,7 +220,7 @@ Before following these steps, answer one question: which specific narrow tool fa
 
 ## Verify every write
 
-The server does **not** reject or drop invented attribute names. The XSD allows foreign attributes (`xs:anyAttribute processContents="lax"`) and the BPMN deserializer copies every attribute verbatim, because older processes carry legacy attributes that must survive. A misspelled name like `loyjoy:random_enable` (correct: `loyjoy:randomEnable`) or `loyjoy:dtStart` (correct: `loyjoy:dtstart`) is stored as written and only surfaces at runtime, when the agent ignores it. No server-side check catches this, including the XML round trip.
+The server does **not** reliably reject invented attribute names. The XSD allows foreign attributes on every element except `<process>` (`xs:anyAttribute processContents="lax"`), and the BPMN deserializer copies every attribute verbatim, because older processes carry legacy attributes that must survive. A misspelled name like `loyjoy:random_enable` (correct: `loyjoy:randomEnable`) or `loyjoy:dtStart` (correct: `loyjoy:dtstart`) is stored as written and only surfaces at runtime, when the agent ignores it. Outside `<process>`, no server-side check catches this, including the XML round trip.
 
 The protection against wrong attribute names is therefore on your side:
 
@@ -231,7 +253,7 @@ Before changing or adding localized text, use `bpmn_process_xml_grep_get(tenant_
 
 For every i18n text affected by the request:
 
-1. Locate the existing i18n element and its `key`, or derive the key `<slot>/<parent-id>` for a new text from the schema and a working template.
+1. Locate the existing i18n element and its `key`, or derive the key `<slot>/<parent-id>` for a new text from the schema and a working template. `i18n_keys_get(bpmn_process_id)`, or `i18n_keys_get(home_view_id)` for a home view, lists every key that is valid for the existing elements, also those without a text yet; a key in this list does not mean that a text exists.
 2. Provide a non-blank value for every configured process locale with `i18n_by_key_put`. If the user supplied wording for only one locale and translating it requires judgment, ask for the missing translations instead of publishing a partially translated element.
 3. Run `issues_summary_by_bpmn_process_get(tenant_id, id)` after the related text writes and inspect every `LOCALE_NOT_MAINTAINED` issue. Use the affected entity ids and `bpmn_process_element_get` to identify the missing localized values.
 4. If locale-related issues are unrelated to the current task, report their entity ids. Do not broaden a narrow user request by inventing or overwriting unrelated translations.
@@ -260,7 +282,7 @@ Do not interpret a request to edit, update, configure, or fix an agent as permis
 
 ## Read-only requests
 
-For inspection, explanation, review, or comparison requests, do not call any write tool (`bpmn_processes_post`, `bpmn_process_xml_put`, `i18n_by_key_put`, `bpmn_process_element_attributes_patch`, `flow_element_add_post`, `bpmn_process_elements_post`, `bpmn_process_element_delete`, `bpmn_process_element_move_post`, `bpmn_process_publish_post`). Use `bpmn_processes_get`, `search_get`, `bpmn_process_xml_get`, `bpmn_process_xml_grep_get`, `bpmn_process_element_get`, `bpmn_processes_versions_diff_get`, `bpmn_process_xml_schema_get`, `bpmn_process_xml_schema_grep_get`, `bpmn_process_xml_roundtrip_diff_get`, `issues_summary_by_bpmn_process_get`, `templates_get`, `template_xml_get`, `templates_xml_grep_get`, `home_views_get`, `home_view_get`, `home_view_xml_get`, `home_view_xml_grep_get`, and `bpmn_process_analysis_get` as needed. `bpmn_processes_versions_diff_get` is the right tool for "what changed", "what is not live yet", and "compare staging to production" questions.
+For inspection, explanation, review, or comparison requests, do not call any write tool (`bpmn_processes_post`, `bpmn_process_xml_put`, `i18n_by_key_put`, `bpmn_process_element_attributes_patch`, `flow_element_add_post`, `bpmn_process_elements_post`, `bpmn_process_element_delete`, `bpmn_process_element_move_post`, `bpmn_process_publish_post`). Use `bpmn_processes_get`, `search_get`, `bpmn_process_xml_get`, `bpmn_process_xml_grep_get`, `bpmn_process_element_get`, `bpmn_processes_versions_diff_get`, `bpmn_process_xml_schema_grep_get`, `bpmn_process_xml_roundtrip_diff_get`, `issues_summary_by_bpmn_process_get`, `templates_get`, `template_xml_get`, `templates_xml_grep_get`, `home_views_get`, `home_view_get`, `home_view_xml_get`, `home_view_xml_grep_get`, and `bpmn_process_analysis_get` as needed, through `call_tool_read_only` when they are not in your tool list. `call_tool` is a write path; do not use it for these requests. `bpmn_processes_versions_diff_get` is the right tool for "what changed", "what is not live yet", and "compare staging to production" questions.
 
 
 ## Report the outcome
