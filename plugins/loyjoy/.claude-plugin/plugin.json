@@ -1,0 +1,23 @@
+{
+  "name": "loyjoy",
+  "displayName": "LoyJoy",
+  "description": "Build, edit, compare, and publish LoyJoy AI Agents for chat and phone, including chat agent structure, custom chat and voice prompts, and AI agent skills, through the LoyJoy Manager MCP server.",
+  "version": "0.6.1",
+  "author": {
+    "name": "LoyJoy GmbH",
+    "email": "sebastian.deisel@loyjoy.com",
+    "url": "https://loyjoy.com"
+  },
+  "homepage": "https://github.com/loyjoy/loyjoy-skills",
+  "repository": "https://github.com/loyjoy/loyjoy-skills",
+  "license": "Apache-2.0",
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://www.loyjoy.com/en/privacy/",
+  "keywords": ["loyjoy", "ai-agents", "mcp", "bpmn", "agent-management", "chat-agent", "phone-agent", "voice", "prompt-engineering", "agent-skills"],
+  "mcpServers": {
+    "loyjoy-manager": {
+      "type": "http",
+      "url": "https://cloud.loyjoy.com/mcp"
+    }
+  }
+}

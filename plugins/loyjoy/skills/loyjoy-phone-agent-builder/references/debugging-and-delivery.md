@@ -35,12 +35,14 @@ When test calls show problems, diagnose in this order before changing anything.
 | Unsolicited narration, commentary leakage, literal example matching on a reasoning model | Model generation | Partly: cut example lists, tighten channel usage. Verify against the model version |
 | Calls without user input missing in analytics, empty CSV exports, missing or cut recordings, transcript and audio misaligned | Platform / pipeline | No |
 | Rule missing, contradictory, or unclear | Prompt | Yes |
+| A use case is handled without its skill, or the wrong skill runs | Skill description | Yes, in the skill description: add the caller's trigger terms, name the neighbouring skill under "do not use" |
+| A library skill misbehaves for one tenant | Tenant parameters in the custom block, then the library | Partly: a parameter or declared override in the custom block; report the library defect instead of detaching |
 
 Name not-prompt-fixable items explicitly when reporting, route them to engineering, and keep prompt work on what the prompt can address.
 
 ## Scenario matrix für die Antizipation
 
-Run all of these before every delivery. Add one row per configured use case. The rules for the pass are in `SKILL.md`, Antizipation statt Testanruf.
+Run all of these before every delivery. Add one row per configured use case, and per skill the three activation rows at the end of the table. The rules for the pass are in `SKILL.md`, Antizipation statt Testanruf.
 
 | # | Scenario | What to check |
 | --- | --- | --- |
@@ -64,6 +66,10 @@ Run all of these before every delivery. Add one row per configured use case. The
 | 18 | Caller speaks another language | language rule holds, or the agreed multilingual behavior |
 | 19 | Repetition across turns | acknowledgments and closings vary |
 | 20 | Tool named in the prompt is unavailable at runtime | no invented success claim |
+| S1 | Per skill: the caller's typical first sentence for it | the description alone activates the skill; no custom-block section handles the turn instead |
+| S2 | Per pair of neighbouring skills: an utterance between them | the intended skill wins, and the "do not use" sentence of the other prevents a double activation |
+| S3 | Off-topic utterance | no skill activates |
+| S4 | Skill flow meets a custom-block rule (emergency, sensitive data, escalation) mid-flow | the custom-block rule wins, the skill does not continue past it |
 
 ## Side workflows
 
@@ -115,7 +121,7 @@ When the same mechanic has been written into a second tenant's custom block, or 
 
 Order by priority, not by discovery order.
 
-### Setup instructions for tenants without MCP access
+### Configuration instructions for tenants without MCP access
 
 1. Create the agent or new version in the tenant.
 2. Confirm the configured realtime model matches the one the prompt was written for.
@@ -154,7 +160,8 @@ Pack the prompt as a `.txt` attachment to avoid mail-client formatting breakage.
 23. For every change this round: was a cause removed where one existed rather than a negative rule added, and was every superseded formulation deleted rather than left in parallel?
 24. Is logic written in words, with no pseudocode, and are bullets used instead of paragraphs?
 25. If test mode is active: does the test-mode section list every place that must change to switch it off?
-26. Did `scripts/prompt_check.py` run, are all ERROR findings fixed, is every accepted warning justified in the delivery, and was the self-critique pass done?
+26. Did the prompt checker (`references/prompt-check.md`) run, are all ERROR findings fixed, is every accepted warning justified in the delivery, and was the self-critique pass done?
 27. Was the anticipation pass run over the full scenario matrix, are all defects fixed, and are the remaining risks listed as predictions rather than results?
-28. Connected mode: every write verified (dry-run diff or element read), blocking and `LOCALE_NOT_MAINTAINED` findings reviewed, `bpmn_processes_versions_diff_get` reviewed, and publication status, telephony setup, and the real voice test reported separately?
+28. Skills: was the LoyJoy library checked before writing a use case, and the tenant before writing a custom skill? Does every custom skill have a task name, a three-part description with the caller's trigger terms, a numbered flow, and failure handling? Are the tenant parameters for library skills in the custom block, every tool a skill names configured, and no skill content restated in the custom block? Did the skill activation rows of the matrix pass?
+29. Connected mode: every write verified (dry-run diff or element read), blocking and `LOCALE_NOT_MAINTAINED` findings reviewed, `bpmn_processes_versions_diff_get` reviewed, and publication status, telephony configuration, and the real voice test reported separately?
 

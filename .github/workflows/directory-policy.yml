@@ -1,0 +1,110 @@
+# Blocks content that would endanger Anthropic's plugin directory review.
+# The rules are listed in AGENTS.md. The check is embedded here on purpose:
+# the repository must not contain code files.
+name: Directory policy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  directory-policy:
+    name: directory-policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+
+          def git(*args):
+              return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+
+          errors = []
+          def error(path, message, line=None):
+              errors.append(f"{path}{':' + str(line) if line else ''}: {message}")
+
+          # 1. File types: allowlist for the whole repository, stricter in plugins/
+          entries = []
+          for record in git("ls-files", "-s", "-z").split("\0"):
+              if record:
+                  meta, path = record.split("\t", 1)
+                  entries.append((meta.split()[0], path))
+          for mode, path in entries:
+              if mode != "100644":
+                  error(path, "executable files, symbolic links and submodules are not allowed")
+              if path in ("LICENSE", ".gitignore"):
+                  continue
+              allowed = r"\.(md|json|png|jpe?g)$" if path.startswith("plugins/") else r"\.(md|json|png|jpe?g|ya?ml)$"
+              if not re.search(allowed, path):
+                  error(path, "file type not allowed, describe code as a specification in Markdown")
+              name = os.path.basename(path)
+              if path.startswith("plugins/") and (
+                  name in ("package.json", "package-lock.json", "CLAUDE.md", "AGENTS.md", "hooks.json")
+                  or name.startswith((".mcp", "settings"))):
+                  error(path, "package, settings, hook and agent files are not allowed in a plugin")
+
+          # 2. Wording in plugin texts
+          rules = [
+              (r"instal", "install wording (also matches 'instalment')"),
+              (r"\bset[- ]?up\b", "setup wording"),
+              (r"download", "download wording"),
+              (r"\b(npm|npx|pnpm|yarn|pip3?|pipx|uvx|brew|apt-get|curl|wget|sudo|chmod)\b", "package manager or shell command"),
+              (r"(^|[\s`(\[\"'])--[a-z]", "command-line option"),
+              (r"(?-i:\$\{?[A-Z])", "variable"),
+              (r"\.mcp\.json|claude\.md|agents\.md|settings(\.local)?\.json|hooks\.json|credentials\.json|(?<![\w.])\.env\b", "settings, credentials, hook or agent file"),
+              (r"\bhooks?\b|(?-i:PreToolUse|PostToolUse|SessionStart|UserPromptSubmit)", "hook name"),
+              (r"&(#\d+|#x[0-9a-f]+|[a-z]+);", "HTML character code"),
+              (r"<\s*(script|iframe|object|embed)\b", "HTML that loads code"),
+              (r"data:[a-z]+/|;base64,|[A-Za-z0-9+/]{120,}", "data address or embedded code"),
+              (r"^\s*(```|~~~)\s*(bash|sh|shell|zsh|console|powershell|javascript|js|jsx|typescript|ts|tsx|python|py|ruby|php|html)\b", "code block, use a specification"),
+          ]
+          address = r"https?://|\bwww\.|\]\(\s*//"
+          for _, path in entries:
+              if not path.startswith("plugins/") or not path.endswith((".md", ".json")):
+                  continue
+              address_allowed = re.fullmatch(r"plugins/[^/]+/(README\.md|\.claude-plugin/plugin\.json)", path)
+              with open(path, encoding="utf-8") as file:
+                  for number, line in enumerate(file, 1):
+                      for pattern, message in rules:
+                          if re.search(pattern, line, re.I):
+                              error(path, message, number)
+                      if not address_allowed and re.search(address, line, re.I):
+                          error(path, "web address", number)
+
+          # 3. Versions: identical everywhere, raised with every plugin change
+          def version(text):
+              return json.loads(text)["version"]
+          market_path = ".claude-plugin/marketplace.json"
+          with open(market_path, encoding="utf-8") as file:
+              market = json.load(file)
+          for plugin in market["plugins"]:
+              path = os.path.normpath(plugin["source"]) + "/.claude-plugin/plugin.json"
+              with open(path, encoding="utf-8") as file:
+                  current = version(file.read())
+              if not current == plugin["version"] == market["version"]:
+                  error(path, "version differs from marketplace.json")
+          base = os.environ.get("BASE")
+          if base:
+              fork = git("merge-base", base, "HEAD").strip()
+              if git("diff", "--name-only", fork, "--", "plugins", market_path).strip():
+                  number = lambda v: tuple(int(part) for part in v.split("."))
+                  previous = version(git("show", f"{base}:{market_path}"))
+                  if number(market["version"]) <= number(previous):
+                      error(market_path, f"version must be higher than {previous}")
+
+          if errors:
+              print("Directory policy failed, see AGENTS.md:\n" + "\n".join(errors))
+              sys.exit(1)
+          print(f"Directory policy passed, {len(entries)} files checked.")
+          PY
