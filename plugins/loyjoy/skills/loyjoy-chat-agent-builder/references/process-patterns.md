@@ -43,7 +43,9 @@ Rules:
 3. If the agent answers free questions, give one option that invites a question ("Frage stellen") with a short message inviting the visitor to type. The input field is active anyway because of the message start event; the option makes the possibility visible.
 4. After the gateway the flow reaches the end event and waits for typed input. The last message of a branch tells the visitor what happens next or invites a further question; the standard prompt asks whether anything else is open.
 5. Use a questionnaire (`DATA_COLLECTION_SUBPROCESS`, `quick_reply` or `single_choice_icon`) instead when the answer is data to store and evaluate later. Never use conditions on a questionnaire answer as navigation for start options.
-6. Do not use decision jumps (`JUMP_DECISION_SUBPROCESS`) for start options or as a closing question ("Kann ich noch helfen?"). See Jumps.
+6. Many topics: keep three or four intents on the first level (for example find a solution, request a consultation, support, careers) and put the topics into a nested gateway inside the branch. Six or more buttons on one level overload the start.
+7. A branch whose path is fixed ("Beratung anfragen", "Schaden melden") starts its flow directly, without a detour through the AI agent. Never rely on a prompt rule to detect which button was pressed: the model ignores it under retrieval pressure.
+8. Do not use decision jumps (`JUMP_DECISION_SUBPROCESS`) for start options or as a closing question ("Kann ich noch helfen?"). See Jumps.
 
 Build with MCP:
 
@@ -77,6 +79,7 @@ Auto jumps (`JUMP_AUTO_SUBPROCESS`) and decision jumps (`JUMP_DECISION_SUBPROCES
 2. Shared flows: keep the flow in its gateway branch and let the AI agent jump tool target the branch.
 3. End of a flow: stop module or end event, back to free input. No auto jump to a closing module.
 4. Use an auto or decision jump only when no other pattern fits (for example a jump into another agent, or a deliberate loop the customer requires), and name the reason to the user.
+5. Never auto-jump into the AI agent module: it answers at once and repeats the confirmation the flow just sent.
 
 ### Entry points
 
@@ -95,7 +98,8 @@ Resolve every attribute with `bpmn_process_xml_schema_grep_get` before writing i
 2. The description says when to call the tool, in the visitor's situations, and what to do or not do before: "Aufrufen, sobald der Kunde einen Schaden melden möchte oder einen konkreten Schadenfall schildert. Vorher keine Schadendetails abfragen." The model decides by this text alone.
 3. When the flow needs data from the conversation (topic, product, contract number), configure the `variables_set` tool, say in the jump description "Vorher variables_set aufrufen", and let the first module of the flow read the variables (as a prefilled form value or in a message).
 4. The LoyJoy standard prompt already tells the agent to ask before moving the visitor into another flow, unless the visitor asked for it. Do not repeat that rule in the custom block.
-5. Rare case: to bring the visitor back into a running guided flow after a side question (for example a configurator or an application), add a jump tool back to that flow with a description such as "Erst aufrufen, nachdem du die Frage vollständig beantwortet hast". Bring such flows back to the exact step with modules that skip questions already answered.
+5. Text the model writes in the same turn as a jump tool is shown before the flow starts. Allow one short sentence at most, and tell the model to call each tool exactly once: a second call shows the first question of the flow twice.
+6. Rare case: to bring the visitor back into a running guided flow after a side question (for example a configurator or an application), add a jump tool back to that flow with a description such as "Erst aufrufen, nachdem du die Frage vollständig beantwortet hast". Bring such flows back to the exact step with modules that skip questions already answered.
 
 Build with MCP:
 
@@ -110,6 +114,17 @@ Build with MCP:
 2. Mail handover: a questionnaire for the missing fields, then the mail module with the recipients from the brief, then a confirmation and a stop.
 3. Keep phone numbers and recipients in the module and tool configuration, not in the prompt.
 
+## Lead and ticket capture
+
+Contact data is captured by a questionnaire, never in free text by the prompt. The custom block says that the agent never asks for contact data itself and hands over with `variables_set` plus a jump tool.
+
+1. **Consent first**: a questionnaire with one quick reply (yes, no) and the privacy link in the question. The "no" path is a message with an alternative contact path. Every later module of the flow carries a condition on the "yes" answer.
+2. **Data questionnaire**: name, company, email (`email`), phone (`phone_number`, skippable for leads, required for tickets), and for leads the preferred date as quick replies; for tickets the customer number, skippable.
+3. **Context from the conversation**: a `variables_set` tool fills the fields the team needs (leads: topic, summary of the need, recommended solutions; tickets: system, error, since when, users affected, priority). When a button starts the same flow without the AI agent, ask the missing summary as an extra question with the condition `hasBpmnProcessVariable(<variable>) eq false`.
+4. **Mail module** with the fields as a table, then a confirmation message, then an end event. For tickets add a message conditioned on high priority with the hotline. Unset variables render empty in the mail.
+5. **Lead agents** offer the consultation early (see `custom-prompt.md`), and even pure marketing agents get a support option with a ticket flow, because visitors use any chat for support.
+6. `data_collection_questions_post` appends new questions at the end whatever `position` says; create them in display order.
+
 ## Checks before calling the structure finished
 
 1. Exactly one AI agent module, one message start event, and an end event before it.
@@ -117,5 +132,6 @@ Build with MCP:
 3. Flows outside the button flow sit between the end event and the message start event.
 4. Every block in the free space: named first module, at least one entry, closed with a stop or end event.
 5. Every jump tool: name, description with trigger and preconditions, existing target.
-6. No duplicated flow; auto and decision jumps only with a named reason.
-7. `issues_summary_by_bpmn_process_get` without blocking findings and without new `LOCALE_NOT_MAINTAINED` issues.
+6. No duplicated flow; auto and decision jumps only with a named reason, and no auto jump into the AI agent module.
+7. Contact data only in questionnaires with consent first.
+8. `issues_summary_by_bpmn_process_get` without blocking findings and without new `LOCALE_NOT_MAINTAINED` issues.

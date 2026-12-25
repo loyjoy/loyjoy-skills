@@ -10,7 +10,7 @@ All calls carry the `tenant_id` confirmed with `list_tenants` at the start of th
 User request: "Make the support agent answer more concisely."
 
 1. `bpmn_processes_get` to resolve the agent to a process id.
-2. `bpmn_process_xml_grep_get(id=process_id, grep="loyjoy:instruction", context=3)` to find the instruction elements and their ids. Do not download the full XML for this.
+2. `bpmn_process_xml_grep_get(id=process_id, grep="loyjoy:instruction", context=3)` to find the instruction elements and their ids. Do not read the full XML for this.
 3. `bpmn_process_element_get(process_id, element_id=instruction_id, depth=0)` to read the current `text` and `type` (`custom`, `basis`, `context`, `answer_language`, ...) and the `revision`. Ask the user if several plausible candidates come back.
 4. `bpmn_process_element_attributes_patch(process_id, element_id=instruction_id, dry_run=true, body={"name":"text","value":"..."})`. Instruction attributes are unqualified, so use `text`, not `loyjoy:text`. Check that `data.diff` changes exactly the `text` attribute of this instruction.
 5. The same call without `dry_run` and with `expected_revision=<revision>`.
