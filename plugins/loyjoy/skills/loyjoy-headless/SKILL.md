@@ -249,7 +249,7 @@ Call `issues_summary_by_bpmn_process_get(tenant_id, id)` after a related set of 
 
 `issues_by_bpmn_process_get` returns only the bare issue list; prefer the summary. Model checking does not prove that the agent answers correctly or that its content meets the user's intent. It complements the round trip check; it does not replace it.
 
-To try the agent's answer to a single message, `completion_eval_message_post(tenant_id, body={"process_id":..., "text":"...", "locale":"de"})` sends it to the process's AI agent and returns the response. Use it sparingly; every call runs the language model.
+To try the agent's answer to a single message, `evaluation_message_post(tenant_id, body={"process_id":..., "text":"...", "locale":"de"})` sends it to the process's AI agent and returns the response. Use it sparingly; every call runs the language model.
 
 
 ## Keep every configured language complete
