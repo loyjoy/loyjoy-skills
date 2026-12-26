@@ -111,7 +111,7 @@ Build with MCP:
 ## Handover to people
 
 1. Live chat: an opening-hours module in front of the live chat module; inside hours the live chat, outside hours a callback or mail flow. Both are blocks in the free space, started by a `live_chat` jump tool whose description names the triggers (asks for a person, complaint, two failed answers).
-2. Mail handover: a questionnaire for the missing fields, then the mail module with the recipients from the brief and its own confirmation text, then a stop.
+2. Mail handover: a questionnaire for the missing fields, then the mail module with the recipients from the brief and one confirmation, then a stop.
 3. Keep phone numbers and recipients in the module and tool configuration, not in the prompt.
 
 ## Lead and ticket capture
@@ -121,7 +121,7 @@ Contact data is captured by a questionnaire, never in free text by the prompt. T
 1. **Consent first**: a questionnaire with one quick reply (yes, no) and the privacy link in the question. The "no" path is a message with an alternative contact path. Every later module of the flow carries a condition on the "yes" answer.
 2. **Data questionnaire**: name, company, email (`email`), phone (`phone_number`, skippable for leads, required for tickets), and for leads the preferred date as quick replies; for tickets the customer number, skippable.
 3. **Context from the conversation**: a `variables_set` tool fills the fields the team needs (leads: topic, summary of the need, recommended solutions; tickets: system, error, since when, users affected, priority). When a button starts the same flow without the AI agent, ask the missing summary as an extra question with the condition `hasBpmnProcessVariable(<variable>) eq false`.
-4. **Mail module**: recipients as a list with `add` on `loyjoy:mailRecipientsTo`, the fields as a table in `mail_html/<module id>` with `${<question key>}` as placeholders, then an end event. The module shows its own confirmation (`mail_send_confirmation/<module id>`), so do not add a separate confirmation message. For tickets add a message conditioned on high priority with the hotline. Unset variables render empty in the mail.
+4. **Mail module**: recipients as a list with `add` on `loyjoy:mailRecipientsTo`, the fields as a table in `mail_html/<module id>` with `${<question key>}` as placeholders, then an end event. Confirm once: the module shows the text `mail_send_confirmation/<module id>` when it is set, so either set it or add a separate confirmation message, not both. For tickets add a message conditioned on high priority with the hotline. Unset variables render empty in the mail.
 5. **Lead agents** offer the consultation early (see `custom-prompt.md`), and even pure marketing agents get a support option with a ticket flow, because visitors use any chat for support.
 6. `data_collection_questions_post` appends new questions at the end whatever `position` says; create them in display order.
 
