@@ -76,7 +76,7 @@ Some flows must not be reachable by a button: the AI agent starts them when the 
 Auto jumps (`JUMP_AUTO_SUBPROCESS`) and decision jumps (`JUMP_DECISION_SUBPROCESS`) are allowed but not the preferred pattern: they hide the flow in the editor, make processes hard to read and maintain, and tie flows together.
 
 1. Start options: decision gateway, not jumps.
-2. Shared flows: keep the flow in its gateway branch and let the AI agent jump tool target the branch.
+2. Shared flows: keep the flow in its gateway branch and let the AI agent jump tool target the first module inside the branch, never the branch element itself: a jump to a `PATTERN_SPLIT_BRANCH_SUBPROCESS` starts nothing, the visitor only sees the announcement.
 3. End of a flow: stop module or end event, back to free input. No auto jump to a closing module.
 4. Use an auto or decision jump only when no other pattern fits (for example a jump into another agent, or a deliberate loop the customer requires), and name the reason to the user.
 5. Never auto-jump into the AI agent module: it answers at once and repeats the confirmation the flow just sent.
@@ -106,7 +106,7 @@ Build with MCP:
 1. Grep the top level (`^ {4}<(subProcess|startEvent|endEvent)`) to see the order and find the end event of the button flow and the message start event.
 2. Add the flow modules between them with `flow_element_add_post(body={"tag":"subProcess","type":...,"parent_id":<process_id>,"index":<position before the message start event>})`, read each back and confirm its position with the same grep. Set the `name` of the first module with `bpmn_process_element_attributes_patch`, and close the block with a stop module.
 3. Read the jump tool attributes from a working template (`templates_xml_grep_get(grep="loyjoy:tool [^>]*type=\"jump\"")`) and the schema, then add the tool: `bpmn_process_elements_post(body={"parent_id":<AI agent id>,"element_type":"tool","initial_attrs":{"type":"jump","name":...,"description":...,"jumpBpmnSubProcessId":<first module id>}})` with `dry_run=true` first. Check every attribute name in `data.diff`.
-4. Verify that the target id exists and is the first module of its block or branch.
+4. Verify that the target id exists and is the first module of its block or branch, not the `PATTERN_SPLIT_BRANCH_SUBPROCESS` around it.
 
 ## Handover to people
 
@@ -125,13 +125,17 @@ Contact data is captured by a questionnaire, never in free text by the prompt. T
 5. **Lead agents** offer the consultation early (see `custom-prompt.md`), and even pure marketing agents get a support option with a ticket flow, because visitors use any chat for support.
 6. `data_collection_questions_post` appends new questions at the end whatever `position` says; create them in display order.
 
+## Raffle with terms
+
+The participation module (`PARTICIPATION_SUBPROCESS`) asks for acceptance of the terms only when the process attribute `loyjoy:termsEnable` is `true`. The texts alone (`terms_text/<process id>`, `terms_html/<process id>`) ask nothing. When the user wants the terms confirmed, set the attribute on the process element, maintain the texts, and do not add a separate `TERMS_SUBPROCESS`, which would ask twice.
+
 ## Checks before calling the structure finished
 
 1. Exactly one AI agent module, one message start event, and an end event before it.
 2. Start options as a decision gateway with labels in every locale.
 3. Flows outside the button flow sit between the end event and the message start event.
 4. Every block in the free space: named first module, at least one entry, closed with a stop or end event.
-5. Every jump tool: name, description with trigger and preconditions, existing target.
+5. Every jump tool: name, description with trigger and preconditions, existing target that is a module and not a gateway branch.
 6. No duplicated flow; auto and decision jumps only with a named reason, and no auto jump into the AI agent module.
 7. Contact data only in questionnaires with consent first.
 8. `issues_summary_by_bpmn_process_get` without blocking findings and without new `LOCALE_NOT_MAINTAINED` issues.

@@ -111,7 +111,7 @@ Every tool takes the confirmed `tenant_id`; request bodies go into the argument 
 ### Hard limits of Connected mode
 
 - MCP can create, configure, validate, diff, and publish a process. It cannot create or upload assets, assign a phone number, configure external telephony routing, or perform a real voice call. Existing assets may only be referenced after their exact IDs and suitability have been verified.
-- **Do not use `completion_eval_message_post` for phone agents.** It is a text chat path and does not represent the voice channel.
+- **Do not use `evaluation_message_post` for phone agents.** It is a text chat path and does not represent the voice channel.
 - **Real test calls are currently not available from this workflow.** Nothing in the toolchain can place or evaluate a call. This does not lower the bar, it moves the work forward: run the anticipation pass (see Antizipation statt Testanruf) and report the voice test as open.
 
 ### What "complete phone agent" means

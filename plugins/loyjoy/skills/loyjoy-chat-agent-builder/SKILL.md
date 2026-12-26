@@ -120,7 +120,10 @@ Real conversations decide quality, not the prompt.
 
 1. **Question set**: build a test set from the brief, the website, and the customer's real inquiries, and let the customer add theirs. Cover every start option, every flow, every skill trigger, neighbouring topics, and off-topic requests.
 2. **Test automation**: run the set with the platform's AI test automation and evaluate the export (question, response, locale, process id). Rerun the full set after every prompt change; compare against the previous run, not against memory.
-3. **Single checks**: `completion_eval_message_post` answers one message and runs the model; use it sparingly for a targeted check.
+3. **Play every flow to its end** with `evaluation_message_post` before reporting it as working: start without `text`, then continue the conversation with the returned `evaluation_id`, press buttons with `reply`, and fill form fields with `form` instead of `text`.
+   1. Play every start option to its last message, and every jump tool once with a typed request. A jump works only when the first question of the flow appears; the announcement of the AI agent proves nothing.
+   2. Check that everything the user asked for really came up, for example the terms of a raffle.
+   3. In the report, name each flow that was not played to its end as not tested. A flow with a mail module sends a real email; ask before playing it.
 4. **Preview**: test in the Manager preview. Restart a test conversation with the preview button next to "Veröffentlichen", not with the reload icon inside the chat window, which does not reliably reset the session. The AI messages view shows tool calls and retrieved context. Recommend the same to customer testers instead of a landing-page link.
 5. **Web components** only render in the published agent; publish (with approval) before testing them.
 6. **Visual check**: follow `chat-ux.md` section 7 at phone size before calling a build finished.
