@@ -121,7 +121,7 @@ Templates are read-only scaffolds that show how a use case is expressed in BPMN 
 
 1. Call `bpmn_processes_post(tenant_id, seed=true, body={"name":..., "default_locale":..., "locales":[<default>], "folder":..., "type":...})` to create a staging process. `seed=true` is required: **without it the server stores a bare process** with no preview messages, no WELCOME subprocess, and no start/end events. Include `locales` in the body, or the seeded preview messages stay empty: the seed only fills the locales present on the process, and nothing carries `default_locale` over to `locales`. This mirrors the Manager UI create call (`seed: true`, `locales: [currentLocale]`). The server generates the process id and returns the process in `data` (`data.id`). For the default (chat) agent the seed adds the two preview messages, a WELCOME subprocess and an AI agent module; for `type="ai_agent"` or `type="phone_agent"` only the preview messages are added, so you build their modules explicitly.
 2. Fill in subprocesses with `flow_element_add_post` (with the process id as `parent_id` for top-level subprocesses) and nested extension elements with `bpmn_process_elements_post`. Consult `templates_get` first if the user wants a use-case-shaped scaffold rather than a truly blank agent.
-3. Configure scalar and list attributes with `bpmn_process_element_attributes_patch`. Create instructions with `bpmn_process_elements_post(body={"parent_id":..., "element_type":"instruction", "initial_attrs":{"type":"custom","text":"..."}})`. Read the process's configured `loyjoy:locales` before creating text. Create each required localized text with `i18n_by_key_put` and its schema- and template-derived `key` `<slot>/<parent-id>`, once per configured locale.
+3. Configure scalar and list attributes with `bpmn_process_element_attributes_patch`. Create instructions with `bpmn_process_elements_post(body={"parent_id":..., "element_type":"instruction", "initial_attrs":{"type":"custom","text":"..."}})`. Read the process's configured `loyjoy:locales` before creating text. Create each required localized text with `i18n_by_key_put` and its `key` `<slot>/<parent-id>` from `i18n_keys_get`, once per configured locale.
 4. Fill the agent branding from the user's prompt whenever it is clear enough (for example brand name, tone, colors, greeting style, or similar brand cues). If the prompt does not contain enough information to choose sensible branding, ask the user for the missing branding details before configuring it.
 
 
@@ -174,6 +174,17 @@ Example: `grep="(?i)dtstart"` returns
 so the correct call is `bpmn_process_element_attributes_patch(..., body={"name":"loyjoy:dtstart","value":"..."})` on a `vEvent` element.
 
 Read two more things out of the same match while you are there: the declared type (the value is a string, so format it to match `xs:dateTime`, `xs:int`, `xs:boolean`), and whether the attribute is list-valued — if it is, use `add`/`remove` instead of `value`.
+
+
+### Texts are not in the schema
+
+What people read, such as the subject and content of an email, a question, a confirmation, or a button label, is no attribute but a localized text with a key `<slot>/<element-id>`. The schema does not name the slots, so do not search it for them. Create the element first, then call `i18n_keys_get(bpmn_process_id)` once: it lists every text key of the new element, also without a text. Write them with `i18n_by_key_put`.
+
+Example, the module that sends an email (`MAIL_SUBPROCESS`):
+
+1. Recipients: attribute `loyjoy:mailRecipientsTo`, written with `add`.
+2. Subject: `mail_subject/<module-id>`. Content as HTML: `mail_html/<module-id>`. Both insert variables with `${name}`.
+3. Optional message in the chat after sending: `mail_send_confirmation/<module-id>`. Leave it empty if the flow already confirms.
 
 
 ## Edit an agent with narrow tools
@@ -258,7 +269,7 @@ Before changing or adding localized text, use `bpmn_process_xml_grep_get(tenant_
 
 For every i18n text affected by the request:
 
-1. Locate the existing i18n element and its `key`, or derive the key `<slot>/<parent-id>` for a new text from the schema and a working template. `i18n_keys_get(bpmn_process_id)`, or `i18n_keys_get(home_view_id)` for a home view, lists every key that is valid for the existing elements, also those without a text yet; a key in this list does not mean that a text exists.
+1. Locate the existing i18n element and its `key`, or take the key `<slot>/<parent-id>` for a new text from `i18n_keys_get`. `i18n_keys_get(bpmn_process_id)`, or `i18n_keys_get(home_view_id)` for a home view, lists every key that is valid for the existing elements, also those without a text yet; a key in this list does not mean that a text exists.
 2. Provide a non-blank value for every configured process locale with `i18n_by_key_put`. If the user supplied wording for only one locale and translating it requires judgment, ask for the missing translations instead of publishing a partially translated element.
 3. Run `issues_summary_by_bpmn_process_get(tenant_id, id)` after the related text writes and inspect every `LOCALE_NOT_MAINTAINED` issue. Use the affected entity ids and `bpmn_process_element_get` to identify the missing localized values.
 4. If locale-related issues are unrelated to the current task, report their entity ids. Do not broaden a narrow user request by inventing or overwriting unrelated translations.

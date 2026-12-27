@@ -1,6 +1,6 @@
 # Process patterns for chat agents
 
-Reference for `loyjoy-chat-agent-builder`. Read before the first structural write. Every call follows the `loyjoy-headless` rules: resolve element types, attribute names, and i18n keys from the schema and a working template before writing; preview with `dry_run` where the tool supports it; read back after `flow_element_add_post` and `i18n_by_key_put`.
+Reference for `loyjoy-chat-agent-builder`. Read before the first structural write. Every call follows the `loyjoy-headless` rules: resolve element types and attribute names from the schema and a working template before writing, and text keys with `i18n_keys_get` once the element exists; preview with `dry_run` where the tool supports it; read back after `flow_element_add_post` and `i18n_by_key_put`.
 
 ## How a LoyJoy process runs
 
@@ -121,7 +121,7 @@ Contact data is captured by a questionnaire, never in free text by the prompt. T
 1. **Consent first**: a questionnaire with one quick reply (yes, no) and the privacy link in the question. The "no" path is a message with an alternative contact path. Every later module of the flow carries a condition on the "yes" answer.
 2. **Data questionnaire**: name, company, email (`email`), phone (`phone_number`, skippable for leads, required for tickets), and for leads the preferred date as quick replies; for tickets the customer number, skippable.
 3. **Context from the conversation**: a `variables_set` tool fills the fields the team needs (leads: topic, summary of the need, recommended solutions; tickets: system, error, since when, users affected, priority). When a button starts the same flow without the AI agent, ask the missing summary as an extra question with the condition `hasBpmnProcessVariable(<variable>) eq false`.
-4. **Mail module**: recipients as a list with `add` on `loyjoy:mailRecipientsTo`, the fields as a table in `mail_html/<module id>` with `${<question key>}` as placeholders, then an end event. Confirm once: the module shows the text `mail_send_confirmation/<module id>` when it is set, so either set it or add a separate confirmation message, not both. For tickets add a message conditioned on high priority with the hotline. Unset variables render empty in the mail.
+4. **Mail module**: recipients as a list with `add` on `loyjoy:mailRecipientsTo`, the subject in `mail_subject/<module id>`, the fields as a table in `mail_html/<module id>` with `${<question key>}` as placeholders, then an end event. Confirm once: the module shows the text `mail_send_confirmation/<module id>` when it is set, so either set it or add a separate confirmation message, not both. For tickets add a message conditioned on high priority with the hotline. Unset variables render empty in the mail.
 5. **Lead agents** offer the consultation early (see `custom-prompt.md`), and even pure marketing agents get a support option with a ticket flow, because visitors use any chat for support.
 6. `data_collection_questions_post` appends new questions at the end whatever `position` says; create them in display order.
 
