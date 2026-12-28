@@ -164,7 +164,7 @@ Then follow "Create a phone agent" in the `loyjoy-headless` skill's `references/
 
 1. Locate the instruction with `bpmn_process_xml_grep_get` and read its full current text and `revision` with `bpmn_process_element_get`.
 2. Apply the methodology in this skill on the session working file and obtain approval for the complete replacement text (see `references/working-copy.md`).
-3. Write with `bpmn_process_element_attributes_patch(process_id, element_id, body={"name":"text","value":"..."})`: first with `dry_run=true`, then with `expected_revision`.
+3. Write with `bpmn_process_element_attributes_patch(bpmn_process_id, element_id, body={"name":"text","value":"..."})`: first with `dry_run=true`, then with `expected_revision`.
 4. Check the dry-run diff, then run `issues_summary_by_bpmn_process_get` and `bpmn_processes_versions_diff_get`; inspect locale warnings as well as blocking findings.
 
 ## Clarification checklist
